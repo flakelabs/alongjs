@@ -7,7 +7,7 @@ const explanations = {
   decaying: 'An earlier burst still affects this duration.',
   duplicate: 'Reports were too close together to count separately.',
   repeat: 'Key repeat cleared the sequence.',
-  delayed: 'The event arrived late. Timing returned to normal.',
+  delayed: 'The event arrived late, limiting the speedup.',
   invalid: 'The clock was inconsistent. Timing returned to normal.',
   'reduced-motion': 'Reduced motion is on. Highlights are off.',
   unavailable: 'Motion preference unavailable. Highlights are off.',

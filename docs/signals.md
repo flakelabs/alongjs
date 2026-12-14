@@ -24,16 +24,24 @@ Run `npm test`. These are deterministic simulations with a 180 ms baseline and a
 | --- | --- | --- |
 | Seven reports every 10 ms | The seventh report reached 90 ms because each cluster eventually counted as another gap | All stay at 180 ms |
 | Actions at 0, 100, 200 ms followed by five 500 ms gaps | About 151 ms at 2700 ms because each new gap multiplied the remaining tempo | Back to 180 ms at 2700 ms |
-| Actions at 0, 500, 1000 ms handled at 800, 900, 1000 ms | Handler timing alone produced 90 ms on the third action | Passing the event gives 180 ms. The first two observations are stale |
+| Actions at 0, 500, 1000 ms handled at 800, 900, 1000 ms | Handler timing alone produced 90 ms on the third action | Passing the event gives 180 ms. The first event is stale and the next two are 500 ms apart |
 | Three deliberate commands and three failed attempts at the same times | Indistinguishable | Still indistinguishable. Only the host can exclude failed attempts |
 
 [Core tests](../tests/tempo.test.mjs) cover noise, boundaries and clock shifts. [API tests](../tests/decisions.test.mjs) compare both clocks, resets, motion preferences and data access. Browser automation can establish API behavior in specific engines. It cannot establish preferences or physical-device accuracy.
 
+## Sensitivity to delivery time
+
+In the [first guard](https://github.com/flakelabs/alongjs/blob/cb3c1f9/src/index.ts), an event over 100 ms old erased the sequence. Simulate 20 actions spaced 150 ms apart, with the third action and every fourth one thereafter delivered 101 ms late. The app still receives them in order. The old guard jumped between 90 and 180 ms. The revised rule stays at 90 ms after the first two actions.
+
+The new guard uses the same experimental 150–500 ms interval as cadence scoring. At 325 ms of delay a full burst can shorten a 180 ms duration to 135 ms at most. At 500 ms the decision returns to 180 ms and resets. The API tests sweep all 501 integer delays from 0 through 500 ms on the third action. The change between adjacent delays stays below 0.26 ms for these duration bounds. This checks one decision. A reset can still affect later actions.
+
+Separately, the tests simulate a clock rounded down to 100 ms, with 100 different starting offsets. For a 150 ms rhythm the reported gaps alternate between 100 and 200 ms. The weaker gap wins, resulting in 103 ms rounded instead of 90 ms. This is a limitation of the available evidence. Do not attempt to bypass browser privacy settings to recover missing precision.
+
 ## What could invalidate this approach?
 
-The time of event creation can differ from physical input time. Some browsers round timestamps. The 100 ms age limit is a conservative trial value, not a measured human threshold. A busy app can discard useful signals. A device with coarse timing can merge distinct actions. The fallback may then make optional animation longer at a moment when the app already feels slow.
+The time of event creation can differ from physical input time. A busy app can discard useful signals. A device with coarse timing can merge distinct actions. The fallback may then make optional animation longer at a moment when the app already feels slow.
 
-A hard switch near 100 ms may itself be perceptible. Compare multiple cutoffs with the same delayed input, an always-fixed baseline and the same rule without the age check. Test on physical touch, keyboard, mouse and assistive input. If the fallback disrupts more tasks than it protects, revise it. Never change focus, command execution, hit targets or reading time to compensate.
+There is no evidence yet that the same thresholds are ideal for both delivery lag and human pace. Compare the guard against fixed timing and event timing without an age check. Test on physical touch, keyboard, mouse and assistive input. If the fallback disrupts more tasks than it protects, revise it. Never change focus, command execution, hit targets or reading time to compensate.
 
 ## Sources and limits
 

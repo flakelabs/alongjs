@@ -23,7 +23,8 @@ The numbers below are experimental choices. The [study proposal](research.md) de
 - Treat adjacent reports less than 30 ms apart as possible duplicates. They age existing evidence without contributing new evidence. Measure the next usable gap from the last accepted sample.
 - Score a gap of 150 ms or less as 1 and a gap of 500 ms or more as 0. Interpolate linearly in between. Take the lower of the last two scores.
 - Subtract elapsed milliseconds divided by 2500 from the previous tempo, down to zero. Keep the larger of the remaining tempo and the new evidence. Without new evidence, a full burst expires after 2500 ms and a half-strength burst after 1250 ms.
-- Interpolate from the normal duration to the minimum using that tempo. No timer runs between calls.
+- For event input, also score the time from event creation to this call. Up to 150 ms, use the observed tempo. From 150 to 500 ms, the maximum allowed tempo falls linearly to zero. This caps the current decision without rewriting the original gaps. At 500 ms or more, discard the event and reset.
+- Interpolate from the normal duration to the minimum using the resulting tempo. No timer runs between calls.
 
 ## Inspect a decision
 
@@ -35,7 +36,8 @@ The numbers below are experimental choices. The [study proposal](research.md) de
 | `first`, `collecting`, `steady` | Starting a sequence, waiting for another short gap, or using the usual duration |
 | `burst`, `decaying` | Two short gaps support the current tempo, or earlier evidence still dominates |
 | `duplicate` | Adjacent reports were too close to count separately |
-| `repeat`, `delayed`, `invalid` | Explicit key repeat, event over 100 ms old, or unusable timestamp. Clear evidence and use normal timing |
+| `delayed` | Age limited the speedup, or the event was at least 500 ms old and cleared the sequence |
+| `repeat`, `invalid` | Explicit key repeat or unusable timestamp. Clear evidence and use normal timing |
 | `reduced-motion`, `unavailable` | The motion query did not match or could not run. Clear evidence and return zero |
 
 `durationMs` is null until the first decision. `tempo` is a value between zero and one used for interpolation. `gapMs` reports the interval under consideration, or null if there was no comparison. For duplicate reports this is the gap to the preceding report.

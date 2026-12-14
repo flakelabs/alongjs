@@ -1,4 +1,4 @@
-import { createTempo } from './tempo.js'
+import { createTempo, speedFor } from './tempo.js'
 
 export interface AlongOptions {
   /** Duration for a new sequence, in milliseconds. */
@@ -52,14 +52,17 @@ export function createAlong({ normalMs, fastMs }: AlongOptions) {
     const now = performance.now()
     const at = action === undefined ? now : action?.timeStamp
     if (!Number.isFinite(at) || at < 0 || at > now) return skip('invalid', normalMs)
-    // An old event may be part of a backlog. Do not train on its delivery time.
-    if (now - at > 100) return skip('delayed', normalMs)
+    // Cap the current decision gradually. A backlog older than a steady gap
+    // starts over, but a small scheduling delay must not erase a whole burst.
+    const limit = speedFor(now - at)
+    if (limit === 0) return skip('delayed', normalMs)
 
     const fromEvent = action !== undefined
     if (usesEvent !== fromEvent) tempo.reset()
     usesEvent = fromEvent
-    fallback = undefined
-    speed = tempo.observe(at)
+    const observed = tempo.observe(at)
+    speed = Math.min(observed, limit)
+    fallback = observed > limit ? 'delayed' : undefined
     ms = speed === 1 ? fastMs : normalMs - (normalMs - fastMs) * speed
     return ms
   }

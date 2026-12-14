@@ -4,6 +4,11 @@ const fast = 150
 const steady = 500
 const idle = 2500
 
+/** Strength of a short interval, also used to bound aging input. */
+export function speedFor(intervalMs: number) {
+  return Math.max(0, Math.min(1, (steady - intervalMs) / (steady - fast)))
+}
+
 type Evidence = 'first' | 'duplicate' | 'collecting' | 'burst' | 'decaying' | 'steady' | 'invalid'
 
 /** One monotonic clock and one series of comparable actions per instance. */
@@ -48,7 +53,7 @@ export function createTempo() {
       return 0
     }
 
-    const speed = Math.max(0, Math.min(1, (steady - gapMs) / (steady - fast)))
+    const speed = speedFor(gapMs)
     const evidence = Math.min(previous, speed)
     previous = speed
 
