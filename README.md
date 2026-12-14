@@ -81,5 +81,6 @@ Pass the original event from this window to avoid measuring delayed handlers as 
 | [Tests](tests/) | Replayable action sequences and browser integration checks |
 | [Issue navigator](examples/issues/) | A working comparison against a fixed duration |
 | [Research](docs/research.md) | Prior work, limitations and the proposed study |
+| [Hover experiment](experiments/hover/) | Can a short wait prevent unwanted previews? Research only, outside the package |
 
 Created by [wolfie2007](https://github.com/wolfie2007) at [Flake Labs](https://github.com/flakelabs). [MIT license](LICENSE) · [Report a bug](https://github.com/flakelabs/alongjs/issues/new/choose) · [Security](SECURITY.md)
