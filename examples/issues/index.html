@@ -1,16 +1,52 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Issue navigation · Along.js</title>
-<main>
-  <h1>Issue navigation</h1>
-  <p>Advance three times quickly, then pause for three seconds and try again.
-    The selected issue changes immediately. Only the highlight duration varies.</p>
-  <button id="next" type="button">Next issue</button>
-  <label><input id="fixed" type="checkbox"> Use a fixed duration</label>
-  <h2 id="issue" aria-live="polite">1. Restore keyboard focus</h2>
-  <p>Highlight duration <span id="duration">—</span></p>
-</main>
-<script type="module" src="./issues.js"></script>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Along.js Inspector · Issue navigation</title>
+  <link rel="stylesheet" href="./inspector.css">
+</head>
+<body>
+  <main>
+    <header>
+      <svg width="34" height="26" viewBox="0 0 34 26" aria-hidden="true">
+        <path d="M2 20 8 6m5 14 6-14m0 14 6-14m0 14 6-14" stroke="currentColor" stroke-width="3"/>
+      </svg>
+      Along.js <span>Inspector</span>
+    </header>
+
+    <h1>Issue navigation</h1>
+    <p class="guide">Advance three times quickly, then pause for three seconds and try again.
+      The issue changes immediately. Only the highlight duration varies.</p>
+
+    <div class="bench">
+      <section aria-label="Issue navigator">
+        <p class="label">Sample queue</p>
+        <h2 id="issue" aria-live="polite" aria-atomic="true">1. Restore keyboard focus</h2>
+        <button id="next" type="button" disabled>Next issue <span aria-hidden="true">→</span></button>
+        <label><input id="fixed" type="checkbox" disabled> Use a fixed duration</label>
+      </section>
+
+      <section aria-label="Last timing decision">
+        <div class="top">
+          <p class="label">Highlight duration</p>
+          <button id="reset" type="button" disabled>Reset timing</button>
+        </div>
+        <div id="duration">—</div>
+        <div class="scale" aria-hidden="true">
+          <div id="bar"></div>
+        </div>
+        <div class="ticks" aria-hidden="true"><span>0</span><span>90</span><span>180 ms</span></div>
+        <dl>
+          <div><dt>Gap</dt><dd id="gap">—</dd></div>
+          <div><dt>Tempo</dt><dd id="tempo">—</dd></div>
+        </dl>
+        <p id="reason" role="status">Waiting for the example to load.</p>
+      </section>
+    </div>
+    <footer>Readings describe the last action. Nothing updates while you wait.</footer>
+    <noscript>This example needs JavaScript.</noscript>
+  </main>
+  <script type="module" src="./issues.js"></script>
+</body>
 </html>

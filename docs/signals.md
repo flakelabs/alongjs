@@ -46,3 +46,9 @@ Reviewed 14 December 2026.
 - [MDN on click activation](https://developer.mozilla.org/en-US/docs/Web/API/Element/click_event) and [keyboard repeat](https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/repeat). A click can come from several devices. Only use a repeat flag when the caller has one.
 - [W3C Pointer Events, coalesced events](https://www.w3.org/TR/pointerevents3/#coalesced-events). A browser may combine motion updates. Counting reports would conflate hardware and scheduling with work pace.
 - [W3C on interaction animation](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html). The library takes the conservative option of zero optional motion when permission to animate is unclear. The app must handle changes to active animations.
+
+## Inspector design
+
+The [issue navigator](../examples/issues/) shows the last decision beside the action that caused it. The number is the duration requested by the app. A screenshot or reading of that number cannot tell us whether frames arrived on time.
+
+Two documentation references reviewed on 14 December 2026 shaped the display. [Firefox Profiler’s marker guide](https://firefox-source-docs.mozilla.org/tools/profiler/markers-guide.html) describes pairing numeric fields with explanatory labels. A full profiler keeps a timeline. Here a single observation and its explanation are enough. [Observable Plot’s tick reference](https://observablehq.com/plot/marks/tick) describes placing a reference mark on a quantitative scale. The inspector uses a single midpoint at 90 ms with a labeled scale that stays fixed across actions. Neither tool ships with Along.js.

@@ -37,7 +37,9 @@ npm test
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open [the issue navigator](http://127.0.0.1:8000/examples/issues/). Activate **Next issue** three times quickly, wait three seconds and try again. Compare with **Use a fixed duration**. With reduced motion enabled, both modes return zero.
+Open the [Along.js Inspector](http://127.0.0.1:8000/examples/issues/). Activate **Next issue** three times quickly, wait three seconds and try again. The inspector shows the gap, tempo and reason for the last decision. Try **Reset timing** to start fresh without changing the selected issue.
+
+Compare with **Use a fixed duration**. With reduced motion enabled, both modes return zero. This small example demonstrates the rule. It cannot tell us whether shorter highlights make real issue triage easier.
 
 ## Use it in a browser
 
