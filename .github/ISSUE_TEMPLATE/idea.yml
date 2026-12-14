@@ -1,0 +1,16 @@
+name: Interaction proposal
+description: Describe a real task that could benefit from different timing.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: task
+    attributes:
+      label: Where does the current timing get in the way?
+      description: Describe the task without sharing private application data.
+    validations:
+      required: true
+  - type: textarea
+    id: comparison
+    attributes:
+      label: What should we compare?
+      description: Suggest a fixed alternative, a way to measure success and a case where adaptation could hurt.

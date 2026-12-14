@@ -1,0 +1,22 @@
+name: Bug report
+description: Show an unexpected timing decision or integration problem.
+labels: [bug]
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      description: Include a small example with synthetic data and the commit or version. Remove private input and credentials.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser, operating system, input method and motion preference
+      placeholder: Firefox on Linux, keyboard, reduced motion enabled
