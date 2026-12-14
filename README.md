@@ -1,9 +1,82 @@
 # Along.js
 
-An experimental JavaScript library for adapting the timing of web interfaces to repeated user actions.
+**Adaptive animation timing for web apps.** Along.js is a small JavaScript library that shortens optional transitions during a burst of related actions and returns to your usual timing after a pause.
 
-Imagine stepping through a list of issues. The first transition helps you see which detail panel changed. Ten issues later, the same animation may still be playing when you move on. Can we shorten it during a burst of activity without making the interface feel unpredictable?
+[![Checks](https://github.com/flakelabs/alongjs/actions/workflows/checks.yml/badge.svg)](https://github.com/flakelabs/alongjs/actions/workflows/checks.yml)
+[![License MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-[Flake Labs](https://github.com/flakelabs) is investigating this question. Along.js is in early development and has no npm release.
+[Try it locally](#try-it-locally) · [How timing works](docs/timing.md) · [Research plan](docs/research.md) · [Contribute](CONTRIBUTING.md)
 
-[Research plan](docs/research.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
+## What changes?
+
+Imagine stepping through issues in a tracker. A short highlight helps you see the first change. As you work through a batch, you may already be on the next issue before the highlight finishes.
+
+Along.js gives your app a duration in milliseconds. Your app updates the selection immediately and uses that duration for the highlight. Here is one simulated sequence with a 180 ms starting duration and a 90 ms minimum.
+
+| Action | Time since previous action | Fixed | Along.js |
+| --- | ---: | ---: | ---: |
+| Open an issue | — | 180 ms | 180 ms |
+| Next issue | 100 ms | 180 ms | 180 ms |
+| Next issue | 100 ms | 180 ms | 90 ms |
+| Resume after a short pause | 1,250 ms | 180 ms | 135 ms |
+| Resume after a longer pause | 2,500 ms | 180 ms | 180 ms |
+
+One quick pair could be a double click. It takes two short gaps in a row to shorten the animation.
+
+**Experimental.** We have tested the timing rule. Whether it helps people work better than a carefully chosen fixed duration is an [open question](docs/research.md). There is no npm release yet.
+
+## Try it locally
+
+Use Node.js 24 or 26 with npm. The last command uses Python 3 to serve the example on your computer. You can also use an existing local static server at the repository root.
+
+```sh
+git clone https://github.com/flakelabs/alongjs.git
+cd alongjs
+npm ci
+npm test
+python -m http.server 8000 --bind 127.0.0.1
+```
+
+Open [the issue navigator](http://127.0.0.1:8000/examples/issues/). Activate **Next issue** three times quickly, wait three seconds and try again. Compare with **Use a fixed duration**. With reduced motion enabled, both modes return zero.
+
+## Use it in a browser
+
+This example imports the local build from the repository root. Create one instance per task and call `duration()` once when the app accepts an action.
+
+```js
+import { createAlong } from './dist/index.js'
+
+const timing = createAlong({ normalMs: 180, fastMs: 90 })
+let highlight
+
+function showIssue(heading, title) {
+  heading.textContent = title
+  highlight?.cancel()
+
+  const ms = timing.duration()
+  if (ms > 0) {
+    highlight = heading.animate(
+      [{ opacity: 0.8 }, { opacity: 1 }],
+      { duration: ms, easing: 'ease-out' },
+    )
+  }
+}
+```
+
+Call `timing.reset()` when the task changes. The [complete example](examples/issues/issues.js) also cancels active motion when the user changes their motion preference.
+
+- **App control.** You decide which actions belong together. Keep rendering, focus, pointer targets and command execution independent of the duration.
+- **Reduced motion.** Each call returns zero if the browser requests reduced motion or cannot confirm that optional motion is welcome.
+- **Local state.** Each instance keeps the last timestamp and two numbers. No input listeners, telemetry, background timers or runtime dependencies.
+
+## Find your way around
+
+| Start here | What you’ll find |
+| --- | --- |
+| [Browser API](src/index.ts) | Options, motion preferences and duration bounds |
+| [Timing rule](src/tempo.ts) | The calculation, independent of browser APIs |
+| [Tests](tests/) | Replayable action sequences and browser integration checks |
+| [Issue navigator](examples/issues/) | A working comparison against a fixed duration |
+| [Research](docs/research.md) | Prior work, limitations and the proposed study |
+
+Created by [wolfie2007](https://github.com/wolfie2007) at [Flake Labs](https://github.com/flakelabs). [MIT license](LICENSE) · [Report a bug](https://github.com/flakelabs/alongjs/issues/new/choose) · [Security](SECURITY.md)

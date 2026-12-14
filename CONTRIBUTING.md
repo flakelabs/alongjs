@@ -14,6 +14,20 @@ Discuss new public APIs or dependencies in an issue first. Small fixes can go st
 2. Keep the change focused. Add a test that reproduces the issue and update the example if behavior changes.
 3. Explain what you checked and what you could not verify. For timing changes, include the fixed alternative and describe what happens when actions stop or overlap.
 
-## Working together
+## Local checks
 
-Critique the work with specific examples. Welcome questions and respect different levels of experience. Harassment, personal attacks and sharing someone’s private information are unacceptable. Use GitHub’s reporting tools for abuse. Maintainers may remove harmful content and restrict participation.
+Use Node.js 24 or 26. Run these commands from the repository root.
+
+```sh
+npm ci
+npm test
+npx playwright install chromium firefox webkit
+npm run test:browser
+npm pack --dry-run
+```
+
+The build runs TypeScript in strict mode. The browser tests load the [issue navigator](examples/issues/) directly through Playwright and control the action clock. They check behavior, not real frame rates. See [the README](README.md#try-it-locally) to try it at your own pace. On Linux, Playwright may require [additional system dependencies](https://playwright.dev/docs/ci).
+
+Keep the runtime free of unnecessary dependencies. The package is marked private to prevent accidental publication during research.
+
+Please follow the [code of conduct](CODE_OF_CONDUCT.md).
