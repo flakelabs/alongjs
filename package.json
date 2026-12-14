@@ -1,0 +1,46 @@
+{
+  "name": "alongjs",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Adaptive animation timing for repeated actions in web apps.",
+  "type": "module",
+  "license": "MIT",
+  "author": "wolfie2007",
+  "homepage": "https://github.com/flakelabs/alongjs#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/flakelabs/alongjs.git"
+  },
+  "bugs": "https://github.com/flakelabs/alongjs/issues",
+  "keywords": [
+    "adaptive-ui",
+    "animation",
+    "interaction-design",
+    "reduced-motion",
+    "timing",
+    "typescript",
+    "web-animation"
+  ],
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "test:browser": "npm run build && node tests/browser.mjs",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "playwright": "1.66.0",
+    "typescript": "7.0.2"
+  }
+}
