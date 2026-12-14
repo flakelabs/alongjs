@@ -49,11 +49,11 @@ import { createAlong } from './dist/index.js'
 const timing = createAlong({ normalMs: 180, fastMs: 90 })
 let highlight
 
-function showIssue(heading, title) {
+function showIssue(heading, title, event) {
   heading.textContent = title
   highlight?.cancel()
 
-  const ms = timing.duration()
+  const ms = timing.duration(event)
   if (ms > 0) {
     highlight = heading.animate(
       [{ opacity: 0.8 }, { opacity: 1 }],
@@ -63,11 +63,11 @@ function showIssue(heading, title) {
 }
 ```
 
-Call `timing.reset()` when the task changes. The [complete example](examples/issues/issues.js) also cancels active motion when the user changes their motion preference.
+Pass the original event from this window to avoid measuring delayed handlers as fast input. With no event, `duration()` uses the time the app accepts the command. Use `timing.inspect()` to read the [last decision](docs/timing.md#inspect-a-decision) without sampling again. Call `timing.reset()` when the task changes. The [complete example](examples/issues/issues.js) also cancels active motion when the user changes their motion preference.
 
 - **App control.** You decide which actions belong together. Keep rendering, focus, pointer targets and command execution independent of the duration.
 - **Reduced motion.** Each call returns zero if the browser requests reduced motion or cannot confirm that optional motion is welcome.
-- **Local state.** Each instance keeps the last timestamp and two numbers. No input listeners, telemetry, background timers or runtime dependencies.
+- **Local state.** Each instance keeps a fixed amount of timing state. No input listeners, telemetry, background timers or runtime dependencies.
 
 ## Find your way around
 
@@ -75,6 +75,7 @@ Call `timing.reset()` when the task changes. The [complete example](examples/iss
 | --- | --- |
 | [Browser API](src/index.ts) | Options, motion preferences and duration bounds |
 | [Timing rule](src/tempo.ts) | The calculation, independent of browser APIs |
+| [Signal review](docs/signals.md) | What input timing can tell us, failure cases and reproducible checks |
 | [Tests](tests/) | Replayable action sequences and browser integration checks |
 | [Issue navigator](examples/issues/) | A working comparison against a fixed duration |
 | [Research](docs/research.md) | Prior work, limitations and the proposed study |

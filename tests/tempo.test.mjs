@@ -18,7 +18,24 @@ test('a brief pause dampens a burst and a long pause clears it', () => {
 })
 
 test('duplicate timestamps and near-duplicates do not add evidence', () => {
-  assert.deepEqual(replay([0, 0, 12, 29, 100, 106, 200, 205]), [0, 0, 0, 0, 0, 0, 1, 1])
+  assert.deepEqual(replay([0, 0, 12, 29, 100, 106, 200, 205]), [0, 0, 0, 0, 0, 0, 1, 0.998])
+  for (const gap of [0, 1, 10, 29]) {
+    const samples = Array.from({ length: 500 }, (_, i) => i * gap)
+    assert.ok(replay(samples).every(value => value === 0))
+  }
+})
+
+test('slow reports never extend the deadline of the last burst', () => {
+  assert.deepEqual(replay([0, 100, 200, 700, 1200, 1700, 2200, 2700]),
+    [0, 0, 1, 0.8, 0.6, 0.4, 0.2, 0])
+  assert.equal(replay([0, 325, 425, 1675]).at(-1), 0)
+})
+
+test('the burst threshold is continuous at each edge of the scoring range', () => {
+  for (const gap of [30, 149, 150, 151, 325, 499, 500, 501]) {
+    assert.equal(replay([0, gap, 2 * gap]).at(-1),
+      Math.min(1, Math.max(0, (500 - gap) / 350)))
+  }
 })
 
 test('invalid or reversed clocks discard old evidence', () => {

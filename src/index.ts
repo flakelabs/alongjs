@@ -7,6 +7,14 @@ export interface AlongOptions {
   fastMs: number
 }
 
+/** A DOM event or equivalent data from the same window. Never retained. */
+export interface ActionTiming {
+  readonly timeStamp: number
+  readonly repeat?: boolean
+}
+
+type Fallback = 'reduced-motion' | 'unavailable' | 'invalid' | 'delayed' | 'repeat'
+
 /** Create one local timing history for a group of related actions. */
 export function createAlong({ normalMs, fastMs }: AlongOptions) {
   if (!Number.isFinite(normalMs) || !Number.isFinite(fastMs) ||
@@ -15,19 +23,56 @@ export function createAlong({ normalMs, fastMs }: AlongOptions) {
   }
 
   const tempo = createTempo()
-  // Never assume motion is welcome when the platform cannot express a preference.
   const motion = globalThis.matchMedia?.('(prefers-reduced-motion: no-preference)')
+  let usesEvent: boolean | undefined
+  let fallback: Fallback | undefined
+  let speed = 0
+  let ms: number | null = null
 
-  /** Call once for each accepted action, just before starting optional motion. */
-  function duration(): number {
-    if (!motion?.matches) {
-      tempo.reset()
-      return 0
-    }
-
-    const speed = tempo.observe(performance.now())
-    return normalMs - (normalMs - fastMs) * speed
+  function reset() {
+    tempo.reset()
+    usesEvent = fallback = undefined
+    speed = 0
+    ms = null
   }
 
-  return { duration, reset: tempo.reset }
+  function skip(reason: Fallback, value: number) {
+    reset()
+    fallback = reason
+    ms = value
+    return value
+  }
+
+  /** Call once per accepted action. Pass the original event when available. */
+  function duration(action?: ActionTiming): number {
+    if (!motion) return skip('unavailable', 0)
+    if (!motion.matches) return skip('reduced-motion', 0)
+    if (action?.repeat) return skip('repeat', normalMs)
+
+    const now = performance.now()
+    const at = action === undefined ? now : action?.timeStamp
+    if (!Number.isFinite(at) || at < 0 || at > now) return skip('invalid', normalMs)
+    // An old event may be part of a backlog. Do not train on its delivery time.
+    if (now - at > 100) return skip('delayed', normalMs)
+
+    const fromEvent = action !== undefined
+    if (usesEvent !== fromEvent) tempo.reset()
+    usesEvent = fromEvent
+    fallback = undefined
+    speed = tempo.observe(at)
+    ms = speed === 1 ? fastMs : normalMs - (normalMs - fastMs) * speed
+    return ms
+  }
+
+  /** Copy the last decision. Reading it cannot advance the sequence. */
+  function inspect() {
+    return {
+      durationMs: ms,
+      tempo: speed,
+      gapMs: tempo.gapMs,
+      reason: ms === null ? 'idle' as const : fallback ?? tempo.reason,
+    }
+  }
+
+  return { duration, reset, inspect }
 }

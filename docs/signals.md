@@ -1,0 +1,48 @@
+# What should Along.js measure?
+
+**Engineering decision, 14 December 2026.** Measure intervals between accepted actions in a single task. Keep adaptation optional and limited to decorative motion. Whether this improves work is still a [research question](research.md).
+
+## What counts as evidence?
+
+| Observation | What the app knows | Current policy |
+| --- | --- | --- |
+| Next issue, next issue, next issue | Three accepted commands in one task | Compare two intervals |
+| Hold a shortcut key | The key event can carry a repeat flag | Reset to the normal duration on explicit repeat |
+| Move toward a button, wheel or drag | There may be many events without an accepted command | Leave out of tempo |
+| Undo, pause or click several times | Either exploration, error recovery or intentional work could fit | Never label frustration, confidence or expertise |
+| Switch projects or move to a different task | The host knows when the context changes | Reset or use another instance |
+
+A single click handler on a native button can cover keyboard, touch and mouse activation. Counting both a pointer event and its resulting click risks double counting. A canvas editor should call the same API at its command boundary. Never feed raw movement, text or every render into the engine.
+
+**Why no numeric confidence score?** We can verify that two gaps are short. We have no ground truth for the probability that a person wants shorter motion. A reason such as `collecting` or `delayed` tells a developer exactly what blocked adaptation. It cannot tell them what someone intended.
+
+## Reproduce the failures
+
+Run `npm test`. These are deterministic simulations with a 180 ms baseline and a 90 ms minimum. The earlier implementation is [454ab65](https://github.com/flakelabs/alongjs/tree/454ab65). No participant data was used.
+
+| Synthetic input | Earlier behavior | Current behavior |
+| --- | --- | --- |
+| Seven reports every 10 ms | The seventh report reached 90 ms because each cluster eventually counted as another gap | All stay at 180 ms |
+| Actions at 0, 100, 200 ms followed by five 500 ms gaps | About 151 ms at 2700 ms because each new gap multiplied the remaining tempo | Back to 180 ms at 2700 ms |
+| Actions at 0, 500, 1000 ms handled at 800, 900, 1000 ms | Handler timing alone produced 90 ms on the third action | Passing the event gives 180 ms. The first two observations are stale |
+| Three deliberate commands and three failed attempts at the same times | Indistinguishable | Still indistinguishable. Only the host can exclude failed attempts |
+
+[Core tests](../tests/tempo.test.mjs) cover noise, boundaries and clock shifts. [API tests](../tests/decisions.test.mjs) compare both clocks, resets, motion preferences and data access. Browser automation can establish API behavior in specific engines. It cannot establish preferences or physical-device accuracy.
+
+## What could invalidate this approach?
+
+The time of event creation can differ from physical input time. Some browsers round timestamps. The 100 ms age limit is a conservative trial value, not a measured human threshold. A busy app can discard useful signals. A device with coarse timing can merge distinct actions. The fallback may then make optional animation longer at a moment when the app already feels slow.
+
+A hard switch near 100 ms may itself be perceptible. Compare multiple cutoffs with the same delayed input, an always-fixed baseline and the same rule without the age check. Test on physical touch, keyboard, mouse and assistive input. If the fallback disrupts more tasks than it protects, revise it. Never change focus, command execution, hit targets or reading time to compensate.
+
+## Sources and limits
+
+Reviewed 14 December 2026.
+
+- [Cockburn et al., sections 7.4–8](https://www.alixgoguey.fr/publications/2024ijhcsa.pdf). Folder expansion preferences differed by user pace, and system timing influenced user behavior. This supports testing a fixed baseline. It does not validate per-action animation changes.
+- [Bogon et al., Cognitive Integration of Delays](https://epub.uni-regensburg.de/77014/1/3706598.3713475.pdf), abstract and study design. Repeated response delays changed behavior during pointing tasks. Avoid treating app-constrained timing as an independent measure of the person. Their task differs from browsing issues.
+- [W3C Event Timing, processingStart](https://www.w3.org/TR/event-timing/) and [web.dev on input delay](https://web.dev/articles/optimize-input-delay). Event creation and callback processing are separate. We use event age as a guard. It includes any work before the call and is not a measurement of rendering latency.
+- [MDN on event timestamps](https://developer.mozilla.org/en-US/docs/Web/API/Event/timeStamp#reduced_time_precision) and [High Resolution Time, time origins](https://www.w3.org/TR/hr-time-3/). Clock precision and origin constrain comparisons. Use events from the same window.
+- [MDN on click activation](https://developer.mozilla.org/en-US/docs/Web/API/Element/click_event) and [keyboard repeat](https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/repeat). A click can come from several devices. Only use a repeat flag when the caller has one.
+- [W3C Pointer Events, coalesced events](https://www.w3.org/TR/pointerevents3/#coalesced-events). A browser may combine motion updates. Counting reports would conflate hardware and scheduling with work pace.
+- [W3C on interaction animation](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html). The library takes the conservative option of zero optional motion when permission to animate is unclear. The app must handle changes to active animations.

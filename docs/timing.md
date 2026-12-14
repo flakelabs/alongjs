@@ -1,6 +1,8 @@
 # How a duration is chosen
 
-Call `duration()` once per accepted action in the same task. It records the current time, so calling it during rendering would feed unrelated work into the calculation. Keep separate instances for unrelated actions. Call `reset()` when switching contexts.
+Call `duration(event)` once per accepted action in the same task. Pass the original DOM event from the current window. With no event, `duration()` measures the time the app handled the action. A busy thread can distort those gaps. Use one clock consistently. Switching between the two starts a fresh sequence.
+
+Keep separate instances for unrelated tasks. Call `reset()` when a task changes, the page is hidden or a user preference changes. Never sample during rendering or pass an input stream such as pointer moves. The library cannot decide which events represent completed actions.
 
 ## Walk through a burst
 
@@ -18,11 +20,26 @@ With a normal duration of 180 ms and a minimum of 90 ms, these simulated actions
 
 The numbers below are experimental choices. The [study proposal](research.md) describes how to challenge them.
 
-- Ignore gaps below 30 ms as possible duplicate reports. Keep the previous duration.
+- Treat adjacent reports less than 30 ms apart as possible duplicates. They age existing evidence without contributing new evidence. Measure the next usable gap from the last accepted sample.
 - Score a gap of 150 ms or less as 1 and a gap of 500 ms or more as 0. Interpolate linearly in between. Take the lower of the last two scores.
-- Multiply the previous tempo by the fraction of 2500 ms left after the gap, clamped at zero. Use the higher of that result and the new score. This lets the next action shorten a transition quickly while easing back after pauses.
+- Subtract elapsed milliseconds divided by 2500 from the previous tempo, down to zero. Keep the larger of the remaining tempo and the new evidence. Without new evidence, a full burst expires after 2500 ms and a half-strength burst after 1250 ms.
 - Interpolate from the normal duration to the minimum using that tempo. No timer runs between calls.
 
-A single accidental burst of three clicks can still trigger the fast duration. Slow rendering can also distort the gaps because the clock is sampled when the app accepts each action. This rule measures recent cadence only.
+## Inspect a decision
+
+`inspect()` returns a copy of the last decision. Reading it does not record input or advance time. After a pause the last decision stays visible until the next action or reset.
+
+| Reason | Meaning |
+| --- | --- |
+| `idle` | No decision yet, or the caller reset the task |
+| `first`, `collecting`, `steady` | Starting a sequence, waiting for another short gap, or using the usual duration |
+| `burst`, `decaying` | Two short gaps support the current tempo, or earlier evidence still dominates |
+| `duplicate` | Adjacent reports were too close to count separately |
+| `repeat`, `delayed`, `invalid` | Explicit key repeat, event over 100 ms old, or unusable timestamp. Clear evidence and use normal timing |
+| `reduced-motion`, `unavailable` | The motion query did not match or could not run. Clear evidence and return zero |
+
+`durationMs` is null until the first decision. `tempo` is a value between zero and one used for interpolation. `gapMs` reports the interval under consideration, or null if there was no comparison. For duplicate reports this is the gap to the preceding report.
+
+Only `timeStamp` and the optional `repeat` flag are read. Use the same window as the library. Timestamps from another clock can look plausible and cannot always be detected. A click does not reliably indicate a held key. Pass the original keyboard event for app shortcuts or omit repeated commands from the sequence. Three rapid mistakes can look identical to three intended actions. See the [signal review](signals.md).
 
 The browser wrapper returns zero and clears the history when the user requests reduced motion or the browser cannot confirm a motion preference. It checks at each action. The host owns any animation already playing and must stop it if the preference changes. The library never delays a command or changes what receives input.

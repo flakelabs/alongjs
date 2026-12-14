@@ -4,38 +4,69 @@ const fast = 150
 const steady = 500
 const idle = 2500
 
-/** One clock and one series of comparable actions per instance. */
+type Evidence = 'first' | 'duplicate' | 'collecting' | 'burst' | 'decaying' | 'steady' | 'invalid'
+
+/** One monotonic clock and one series of comparable actions per instance. */
 export function createTempo() {
-  let last: number | undefined
+  let lastReport: number | undefined
+  let lastAction: number | undefined
   let previous = 0
-  let tempo = 0
+  let remainingMs = 0
+  let reason: Evidence = 'first'
+  let gapMs: number | null = null
 
   function reset() {
-    last = undefined
-    previous = 0
-    tempo = 0
+    lastReport = lastAction = undefined
+    previous = remainingMs = 0
+    reason = 'first'
+    gapMs = null
   }
 
   function observe(now: number): number {
-    if (!Number.isFinite(now) || now < 0 || (last !== undefined && now < last)) {
+    if (!Number.isFinite(now) || now < 0 || (lastReport !== undefined && now < lastReport)) {
       reset()
+      reason = 'invalid'
       return 0
     }
 
-    const gap = last === undefined ? idle : now - last
-    if (gap < duplicate) return tempo
-    last = now
+    // Compare adjacent reports so a stream of noise never adds up to a valid gap.
+    const reportGap = lastReport === undefined ? null : now - lastReport
+    lastReport = now
+    gapMs = lastAction === undefined ? null : now - lastAction
+    remainingMs = Math.max(0, remainingMs - (reportGap ?? 0))
+    const carry = remainingMs / idle
+    if (reportGap !== null && reportGap < duplicate) {
+      gapMs = reportGap
+      reason = 'duplicate'
+      return carry
+    }
+    lastAction = now
 
-    // Require two consecutive short gaps. One double activation is weak evidence.
-    const speed = Math.max(0, Math.min(1, (steady - gap) / (steady - fast)))
+    if (gapMs === null || gapMs >= idle) {
+      previous = remainingMs = 0
+      reason = 'first'
+      return 0
+    }
+
+    const speed = Math.max(0, Math.min(1, (steady - gapMs) / (steady - fast)))
     const evidence = Math.min(previous, speed)
     previous = speed
 
-    // Decay only on demand. A long pause clears the old pace completely.
-    const carry = Math.max(0, 1 - gap / idle)
-    tempo = Math.max(evidence, tempo * carry)
-    return tempo
+    // A fixed deadline prevents slow actions from extending a burst indefinitely.
+    if (evidence > 0 && evidence >= carry) {
+      remainingMs = idle * evidence
+      reason = 'burst'
+      return evidence
+    }
+
+    reason = carry > 0 ? 'decaying' : speed > 0 ? 'collecting' : 'steady'
+    return carry
   }
 
-  return { observe, reset }
+  return {
+    observe,
+    reset,
+    get reason() { return reason },
+    get gapMs() { return gapMs },
+  }
 }
