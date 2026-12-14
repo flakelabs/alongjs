@@ -26,7 +26,7 @@ npm run test:browser
 npm pack --dry-run
 ```
 
-The build runs TypeScript in strict mode. The browser tests load the [issue navigator](examples/issues/) directly through Playwright and control the action clock. They check behavior, not real frame rates. See [the README](README.md#try-it-locally) to try it at your own pace. On Linux, Playwright may require [additional system dependencies](https://playwright.dev/docs/ci).
+The build runs TypeScript in strict mode. The browser tests load the [issue navigator](examples/issues/) directly through Playwright and control the action clock. They also exercise a [submenu integration](experiments/submenu/bind.js) with mouse, touch and keyboard input. The [library comparison](experiments/submenu/compare/) has its own optional install. These checks cover behavior, not real frame rates. See [the README](README.md#try-it-locally) to try it at your own pace. On Linux, Playwright may require [additional system dependencies](https://playwright.dev/docs/ci).
 
 Keep the runtime free of unnecessary dependencies. The package is marked private to prevent accidental publication during research.
 

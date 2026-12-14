@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createCorridor } from '../experiments/submenu/corridor.mjs'
+import { createSubmenuTrip } from 'alongjs/submenu'
+import { createCorridor } from '../dist/corridor.js'
 
 const origin = { x: 0, y: 100, t: 0 }
 const child = { left: 200, right: 350, top: 80, bottom: 400 }
@@ -106,4 +107,37 @@ test('subpixel progress adds up at different reporting rates', () => {
       if (t >= 100) assert.ok(trip.holdMs(t) > 0)
     }
   }
+})
+
+test('invalid delays cannot wrap into immediate activation', () => {
+  for (const delay of [-1, NaN, Infinity, 2 ** 31]) {
+    assert.throws(() => createSubmenuTrip(origin, child, delay), RangeError)
+  }
+})
+
+test('an out-of-order sample after a timer check ends protection', () => {
+  const trip = createCorridor(origin, child)
+  trip.move(point(40, 100, 50))
+  assert.ok(trip.holdMs(100) > 0)
+  trip.move(point(50, 100, 90))
+  assert.equal(trip.holdMs(110), 0)
+})
+
+test('cancelled visits never reactivate and a callback can only run once', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  let calls = 0
+  const trip = createSubmenuTrip(origin, child, 0)
+  trip.schedule(() => calls++)
+  trip.clear()
+  t.mock.timers.tick(1)
+  assert.equal(calls, 0)
+  trip.schedule(() => {
+    calls++
+    trip.schedule(() => calls++)
+  })
+  t.mock.timers.tick(1)
+  trip.cancel()
+  trip.schedule(() => calls++)
+  t.mock.timers.tick(1)
+  assert.equal(calls, 1)
 })

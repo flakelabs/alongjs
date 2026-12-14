@@ -5,7 +5,10 @@ const progressStep = 3
 const rest = 190
 const lifetime = 650
 
-export function createCorridor(origin, child) {
+export type Sample = { x: number; y: number; t: number }
+export type Bounds = { left: number; right: number; top: number; bottom: number }
+
+export function createCorridor(origin: Sample, child: Bounds) {
   const { x, y, t } = origin
   const { left, right, top, bottom } = child
   const sign = x < left ? 1 : x > right ? -1 : 0
@@ -21,7 +24,7 @@ export function createCorridor(origin, child) {
     active = false
   }
 
-  function move(point) {
+  function move(point: Sample) {
     if (!active) return
     const { x: px, y: py, t: now } = point
     if (![px, py, now].every(Number.isFinite) || now < last ||
@@ -45,11 +48,12 @@ export function createCorridor(origin, child) {
 
   // Ask only when a sibling's normal opening timer fires. Return the extra
   // wait until the next check, never a command to open or close a menu.
-  function holdMs(now) {
+  function holdMs(now: number) {
     if (!active || !Number.isFinite(now) || now < last) {
       cancel()
       return 0
     }
+    last = now
     const leftMs = Math.min(t + lifetime, progressed + rest) - now
     if (leftMs <= 0 || checkpoint === 0) {
       cancel()

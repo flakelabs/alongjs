@@ -30,13 +30,17 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./submenu": {
+      "types": "./dist/submenu.d.ts",
+      "import": "./dist/submenu.js"
     }
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "npm run build && node --test tests/*.test.mjs",
-    "test:browser": "npm run build && node tests/browser.mjs",
+    "test:browser": "npm run build && node tests/browser.mjs && node tests/submenu-browser.mjs",
     "prepack": "npm run build"
   },
   "devDependencies": {

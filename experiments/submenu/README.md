@@ -2,16 +2,40 @@
 
 A submenu opens to the right of File. To reach an item near the bottom, the shortest pointer path may cross Edit and View. If those rows open immediately, they replace the very menu the person was reaching for. A long delay protects that trip but makes an intentional switch feel slow.
 
-**Experiment.** Can the app keep a short sibling delay and extend it only while the pointer makes progress toward the open panel? The [geometry](corridor.mjs) is independent of the package API. No dependencies, event listeners or timers are added to the runtime.
+**Experimental API.** Give the pointer extra time while it makes progress toward the open panel. Use this only if you own the sibling hover timer. Stacking it on top of a component library's own logic can compound delays.
 
-## One trip, one decision at a time
+## One trip from the parent row
 
-1. When a mouse exits the open parent row, take its last point in the row and the visible child panel bounds. Use viewport CSS pixels for both. Pass `{ x, y, t }` with a monotonic millisecond timestamp and a rectangle with `left`, `right`, `top` and `bottom` to `createCorridor`.
-2. Forward each mouse position to `move`. The two lines from the origin to the top and bottom of the nearest panel edge define the travel area. The horizontal direction reverses for left-opening menus. A panel overlapping the origin horizontally disables protection.
-3. Let the application own its usual sibling timer. At that deadline check whether the pointer still owns the same candidate and the original panel remains open. Call `holdMs(now)`. Zero lets the application proceed. A positive value suggests how long to wait before checking again.
-4. Call `cancel()` on arrival, return to the parent, scroll, layout changes, dismissal, pointer cancellation, drag, keyboard use, window blur or teardown. Cancel the host timer as well. Never replay a stale visit. Use a fresh trip after returning to the parent.
+Run `npm run build` first. In this checkout the package exposes a separate entry point. No npm release is available.
 
-A timer can run late. A fresh check must confirm the same row, panel, pointer and visit. A sibling change cancels its old opening timer while the same trip can continue across several rows. Cache geometry outside the movement handler and invalidate it when the panel moves. If the host cannot keep it current, use native behavior.
+```js
+import { createSubmenuTrip } from 'alongjs/submenu'
+
+// Take the last sample inside the parent with performance.now().
+// Save the visible panel bounds after positioning, in viewport CSS pixels.
+function beginVisit(lastSample, bounds, menu) {
+  const trip = createSubmenuTrip(lastSample, bounds, 100)
+  return {
+    enterSibling(row) {
+      trip.schedule(() => {
+        if (menu.stillHoveringThisVisit(row)) menu.switchTo(row)
+      })
+    },
+    leaveSibling: trip.clear,
+    move(event) { trip.move(event.clientX, event.clientY) },
+    dispose: trip.cancel,
+  }
+}
+```
+
+The menu methods stand for your application's checks and actions. See the [tested DOM example](bind.js) for a complete binding. It assumes one document, plain DOM rows and one visible panel. The host supplies the rows, cached geometry, a check that the menu and candidate are still eligible, and the action to take.
+
+1. Pass `{ x, y, t }` from the parent and `{ left, right, top, bottom }` from the visible child. Use the same window's `performance.now()` for `t`. The last argument is your normal sibling delay in milliseconds. Invalid delays throw. Missing evidence or unusable geometry should leave the ordinary delay in place.
+2. Call `schedule` once on entering a sibling. Each new call replaces the candidate and restarts the normal delay. Call `clear` in the gaps. Forward movement for the same unpressed mouse, including the first sample over a sibling. The [geometry](../../src/corridor.ts) mirrors left-opening panels. Horizontal overlap with the starting point disables extra time.
+3. The [scheduler](../../src/submenu.ts) owns one timer. Once the normal delay has elapsed, a clear turn away can release a pending switch on the next timer task. Check the current visit, menu, target and eligibility again in the callback. A busy browser can deliver timers late. Only one callback can run per trip.
+4. Call `cancel` on arrival, return to the parent, layout changes, scrolling, drag, pointer cancellation, other input, loss of focus, dismissal and teardown. It is safe to cancel twice. Start a fresh trip on the next departure. Leave keyboard operation, focus, clicks, touch and all menu semantics with the host. The helper never changes animation, captures input or installs listeners.
+
+Use the host's ordinary behavior when the panel moves unpredictably or the app cannot reliably observe cancellation. Do not use the geometry to block clicks or infer what someone intended.
 
 ## Trial values
 
@@ -28,7 +52,7 @@ These are hypotheses. The total limit starts at the last sample inside the paren
 
 ## Verification
 
-Run `node --test tests/submenu.test.mjs` from the repository root. Tests cover direction, translation, progress, pauses, cancellation and synthetic reporting rates. Compare the same trajectories with native behavior, a short fixed wait and a triangle with a fixed lifetime. Measure successful crossings and time to switch separately. A method that never closes can look perfect on the first measure.
+Run `npm test` and `npm run test:browser` from the repository root. Tests cover direction, translation, progress, pauses, cancellation and synthetic reporting rates. The [comparison fixture](compare/) measures retention and dismissal separately. A method that never closes can look perfect on the first measure.
 
 ## Prior work and limits
 

@@ -1,11 +1,13 @@
 # Along.js
 
-**Adaptive animation timing for web apps.** Along.js is a small JavaScript library that shortens optional transitions during a burst of related actions and returns to your usual timing after a pause.
+**Adaptive timing for web apps.** Along.js is a small JavaScript library that shortens optional transitions during a burst of related actions and returns to your usual timing after a pause.
 
 [![Checks](https://github.com/flakelabs/alongjs/actions/workflows/checks.yml/badge.svg)](https://github.com/flakelabs/alongjs/actions/workflows/checks.yml)
 [![License MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 [Try it locally](#try-it-locally) · [How timing works](docs/timing.md) · [Research plan](docs/research.md) · [Contribute](CONTRIBUTING.md)
+
+The separate [submenu helper](experiments/submenu/) gives a pointer time to cross neighboring rows on its way to an open panel. See the [comparison with Radix and Floating UI](experiments/submenu/compare/).
 
 ## What changes?
 
@@ -82,6 +84,6 @@ Pass the original event from this window to avoid measuring delayed handlers as 
 | [Issue navigator](examples/issues/) | A working comparison against a fixed duration |
 | [Research](docs/research.md) | Prior work, limitations and the proposed study |
 | [Hover experiment](experiments/hover/) | Can a short wait prevent unwanted previews? Research only, outside the package |
-| [Submenu experiment](experiments/submenu/) | Can a pointer cross other rows without losing its destination? Research only, outside the package |
+| [Submenu experiment](experiments/submenu/) | Opt-in `alongjs/submenu` entry point and browser integration |
 
 Created by [wolfie2007](https://github.com/wolfie2007) at [Flake Labs](https://github.com/flakelabs). [MIT license](LICENSE) · [Report a bug](https://github.com/flakelabs/alongjs/issues/new/choose) · [Security](SECURITY.md)
