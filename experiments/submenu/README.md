@@ -54,6 +54,8 @@ These are hypotheses. The total limit starts at the last sample inside the paren
 
 Run `npm test` and `npm run test:browser` from the repository root. Tests cover direction, translation, progress, pauses, cancellation and synthetic reporting rates. The [comparison fixture](compare/) measures retention and dismissal separately. A method that never closes can look perfect on the first measure.
 
+The [T3 Code component study](t3-code.md) checks whether a crossing ends with the intended filter selection.
+
 ## Prior work and limits
 
 Reviewed 15 December 2026.
