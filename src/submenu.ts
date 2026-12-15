@@ -7,11 +7,19 @@ export type { Bounds, Sample }
  * for the last in-row sample. Cache the visible panel bounds before travel.
  * The host owns pointer identity, hit testing, focus and cancellation.
  */
-export function createSubmenuTrip(origin: Sample, panel: Bounds, delayMs: number) {
+export function createSubmenuTrip(
+  origin: Sample,
+  panel: Bounds,
+  delayMs: number,
+  options: {
+    /** Maximum gap between progress samples, in ms. Defaults to 190. */
+    pauseMs?: number
+  } = {},
+) {
   if (!Number.isFinite(delayMs) || delayMs < 0 || delayMs > 2_147_483_647) {
     throw new RangeError('Expected a nonnegative browser timer delay in milliseconds')
   }
-  const corridor = createCorridor(origin, panel)
+  const corridor = createCorridor(origin, panel, options.pauseMs)
   let finished = false
   let releasing = false
   let timer: number | undefined

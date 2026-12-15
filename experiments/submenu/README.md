@@ -30,12 +30,47 @@ function beginVisit(lastSample, bounds, menu) {
 
 The menu methods stand for your application's checks and actions. See the [tested DOM example](bind.js) for a complete binding. It assumes one document, plain DOM rows and one visible panel. The host supplies the rows, cached geometry, a check that the menu and candidate are still eligible, and the action to take.
 
-1. Pass `{ x, y, t }` from the parent and `{ left, right, top, bottom }` from the visible child. Use the same window's `performance.now()` for `t`. The last argument is your normal sibling delay in milliseconds. Invalid delays throw. Missing evidence or unusable geometry should leave the ordinary delay in place.
+1. Pass `{ x, y, t }` from the parent and `{ left, right, top, bottom }` from the visible child. Use the same window's `performance.now()` for `t`. The third argument is your normal sibling delay in milliseconds. Invalid delays throw. Missing evidence or unusable geometry should leave the ordinary delay in place.
 2. Call `schedule` once on entering a sibling. Each new call replaces the candidate and restarts the normal delay. Call `clear` in the gaps. Forward movement for the same unpressed mouse, including the first sample over a sibling. The [geometry](../../src/corridor.ts) mirrors left-opening panels. Horizontal overlap with the starting point disables extra time.
 3. The [scheduler](../../src/submenu.ts) owns one timer. Once the normal delay has elapsed, a clear turn away can release a pending switch on the next timer task. Check the current visit, menu, target and eligibility again in the callback. A busy browser can deliver timers late. Only one callback can run per trip.
 4. Call `cancel` on arrival, return to the parent, layout changes, scrolling, drag, pointer cancellation, other input, loss of focus, dismissal and teardown. It is safe to cancel twice. Start a fresh trip on the next departure. Leave keyboard operation, focus, clicks, touch and all menu semantics with the host. The helper never changes animation, captures input or installs listeners.
 
 Use the host's ordinary behavior when the panel moves unpredictably or the app cannot reliably observe cancellation. Do not use the geometry to block clicks or infer what someone intended.
+
+## Choosing a pause limit
+
+Keep the usual sibling delay short. When people need more time to pause during a crossing, try a longer progress timeout separately.
+
+```js
+const trip = createSubmenuTrip(lastSample, bounds, 100, { pauseMs: 350 })
+```
+
+The optional fourth argument changes how long protection survives without forward progress. The default is 190 ms. A value of zero disables extra protection. Values outside 0 to 650 ms or nonfinite values throw. The normal delay still applies after a reversal. The absolute protection limit remains 650 ms, including time before the pause. A longer setting can slow an intentional diagonal switch. Test both directions of that tradeoff before adopting it.
+
+## Controlled menu integration
+
+Some libraries temporarily disable hit testing on nearby rows. The [controlled menu example](bridge.js) handles the case where the pointer stops before the row becomes available again. It checks the actual target at release and, if no trigger is visible, once more on the next frame after closing. A fresh movement or cancellation invalidates that check.
+
+Use a separate coordinator for each group of siblings. The example expects a trigger with `data-slot="menu-sub-trigger"` and an `aria-controls` link to a panel in the same document. The React host in the [filter trial](t3-code.md) shared one coordinator through context. These are the relevant calls inside a controlled submenu component.
+
+```js
+// In the parent, create one instance per mounted menu and stop it on teardown.
+const [bridge] = useState(() => createMenuBridge({ delay: 100, pauseMs: 350 }))
+useLayoutEffect(() => () => bridge.stop(), [bridge])
+
+// In each child, use the shared bridge and attach triggerRef to the row.
+useLayoutEffect(() => bridge.register(triggerRef.current, setOpen), [bridge])
+useLayoutEffect(() => {
+  if (open) bridge.watch(triggerRef.current)
+}, [bridge, open])
+
+function onOpenChange(next, details) {
+  if (bridge.defer(details.reason)) details.cancel()
+  else setOpen(next)
+}
+```
+
+This example assumes the host supports cancelable `trigger-hover` and `sibling-open` events. Call `stop()` on external dismissal, focus leaving the menu, repositioning or replacement. Rebind after layout settles. Resize observation alone cannot detect every position change. The coordinator only observes mouse travel while watching an open panel. It leaves the library responsible for keyboard input, touch, focus management and accessibility. It is an integration example outside the package.
 
 ## Trial values
 

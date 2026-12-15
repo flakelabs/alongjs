@@ -38,7 +38,7 @@ for (const engine of [chromium, firefox, webkit]) {
     await page.route('**/*', route => {
       const path = new URL(route.request().url()).pathname
       if (path === '/') return route.fulfill({ contentType: 'text/html', body: html })
-      if (['/experiments/submenu/bind.js', '/dist/submenu.js', '/dist/corridor.js'].includes(path)) {
+      if (['/experiments/submenu/bridge.js', '/experiments/submenu/bind.js', '/dist/submenu.js', '/dist/corridor.js'].includes(path)) {
         return route.fulfill({ path: path.slice(1) })
       }
       return route.abort()
@@ -97,6 +97,67 @@ for (const engine of [chromium, firefox, webkit]) {
       await tick(800)
       assert.deepEqual(await log(), [])
     }
+    // Model a library that temporarily removes sibling rows from hit testing.
+    await page.reload()
+    await page.evaluate(async () => {
+      const { createMenuBridge } = await import('/experiments/submenu/bridge.js')
+      parentRow.setAttribute('aria-controls', 'panel')
+      for (const row of [parentRow, edit]) row.dataset.slot = 'menu-sub-trigger'
+      panel.style.left = '530px'
+      window.setup = () => {
+        window.bridge?.stop()
+        window.log = []
+        edit.style.pointerEvents = 'none'
+        edit.disabled = false
+        window.bridge = createMenuBridge({ pauseMs: 350 })
+        bridge.register(parentRow, value => {
+          if (!value) {
+            log.push('close')
+            edit.style.pointerEvents = 'auto'
+          }
+        })
+        bridge.register(edit, value => { if (value) log.push('open') })
+        bridge.watch(parentRow)
+      }
+    })
+    async function depart() {
+      await page.evaluate(() => window.setup())
+      await tick(40)
+      await move(410, 55)
+      await tick(20)
+      await move(455, 82)
+      await tick(285)
+      assert.equal(await page.evaluate(() => window.bridge.defer('trigger-hover')), true)
+      assert.equal(await page.evaluate(() => window.bridge.defer('keyboard')), false)
+      assert.deepEqual(await log(), [])
+    }
+    await depart()
+    await tick(100)
+    assert.deepEqual(await log(), ['close', 'open'])
+    await depart()
+    await move(550, 100)
+    await tick(500)
+    assert.deepEqual(await log(), [])
+    await depart()
+    await page.evaluate(() => { edit.disabled = true })
+    await tick(100)
+    assert.deepEqual(await log(), ['close'])
+    await depart()
+    await page.keyboard.press('Escape')
+    await tick(500)
+    assert.deepEqual(await log(), [])
+    await depart()
+    await page.evaluate(() => window.bridge.stop())
+    await tick(500)
+    assert.deepEqual(await log(), [])
+    await depart()
+    await page.evaluate(() => {
+      const overlay = document.createElement('div')
+      overlay.style.cssText = 'position:fixed;inset:0'
+      document.body.append(overlay)
+    })
+    await tick(100)
+    assert.deepEqual(await log(), ['close'])
     await page.reload()
     await start()
     await page.evaluate(() => {

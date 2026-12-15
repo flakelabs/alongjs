@@ -2,13 +2,15 @@
 // Use CSS pixels and a single monotonic millisecond clock.
 const slack = 6
 const progressStep = 3
-const rest = 190
 const lifetime = 650
 
 export type Sample = { x: number; y: number; t: number }
 export type Bounds = { left: number; right: number; top: number; bottom: number }
 
-export function createCorridor(origin: Sample, child: Bounds) {
+export function createCorridor(origin: Sample, child: Bounds, rest = 190) {
+  if (!Number.isFinite(rest) || rest < 0 || rest > lifetime) {
+    throw new RangeError('Expected pauseMs between 0 and 650 milliseconds')
+  }
   const { x, y, t } = origin
   const { left, right, top, bottom } = child
   const sign = x < left ? 1 : x > right ? -1 : 0

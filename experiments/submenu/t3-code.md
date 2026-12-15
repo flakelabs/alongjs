@@ -42,3 +42,23 @@ A separate controlled Chromium run substituted a fixed timer in the same wrapper
 The 400 ms timer was the only one to preserve the 275 ms pause. Along matched the 250 ms timer on selections while releasing the two successful switches sooner. The small path set leaves the best default open.
 
 The adapter's measured synchronous movement work averaged approximately 0.05 to 0.09 ms per sample across the concurrent runs. This includes early returns and excludes delayed callbacks, rendering and most Base UI work. Timer precision limits the estimate. No frame-rate or user benefit claim follows from it.
+
+## Follow-up on 15 December 2026
+
+A pointer trace exposed a missed transition. During the diagonal move, the event target temporarily had no sibling trigger in its ancestor chain. Once State closed, Involvement was under the stationary pointer. Waiting for another hover event could leave both panels closed.
+
+The [revised coordinator](bridge.js) watches one menu group, caches panel bounds after opening and checks the target at release. When no trigger is available, it checks once more after closing. The separate pause option lets the host allow longer pauses without delaying clear reversals.
+
+We repeated the controlled paths above and added two crossings (575 ms continuous and 390 ms with a 155 ms pause) and two switches (39 pixels right in 205 ms and 135 pixels right in 260 ms). All three engines ran the same 14 cases once per condition. The original component ran in the preceding comparison batch. Each row below pools the three engines.
+
+| Condition | Selections | Switches | Escape, click and keyboard reopening |
+| --- | ---: | ---: | ---: |
+| Original | 3/18 | 12/15 | 9/9 |
+| Revised, 190 ms pause | 15/18 | 15/15 | 9/9 |
+| Revised, 350 ms pause | 18/18 | 15/15 | 9/9 |
+
+The base delay was 100 ms in both revised conditions. With a 350 ms pause limit the vertical switch took 113 ms and the reversal took 100 ms in each engine. A separate 400 ms base-delay trial also preserved the long pause but took 413 to 490 ms on the vertical switch. Extra patience has a cost. On the 39-pixel diagonal the original took 134 ms, while the 350 ms option took 452 to 552 ms.
+
+A single additional Chromium pass used real timers, paced input and 4x CPU throttling. The original completed one of four selections and two of three switches. The revised 350 ms setting completed all seven. Drift took 696 ms from exit to observed opening. The protection limit bounds the scheduler's decision, not browser or component latency. This small stress check cannot establish tail latency.
+
+These are component results with scripted input. The local T3 fixture is separate from the [public browser regressions](../../tests/submenu-browser.mjs), which simulate blocked hit testing and verify cancellation, disabled rows and overlays. The wrapper is still experimental. Before rolling it out, test real pointer use, keyboard focus, nested menus and repositioning in the complete application.

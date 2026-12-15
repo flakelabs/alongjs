@@ -141,3 +141,18 @@ test('cancelled visits never reactivate and a callback can only run once', t => 
   t.mock.timers.tick(1)
   assert.equal(calls, 1)
 })
+
+test('pause preference preserves a slow trip without extending reversals or the hard cap', () => {
+  const trip = createCorridor(origin, child, 350)
+  trip.move(point(40, 120, 60))
+  trip.move(point(80, 130, 360))
+  assert.equal(trip.holdMs(370), 280)
+  trip.move(point(60, 130, 380))
+  assert.equal(trip.holdMs(380), 0)
+  const off = createCorridor(origin, child, 0)
+  off.move(point(40, 120, 60))
+  assert.equal(off.holdMs(100), 0)
+  for (const pauseMs of [-1, NaN, Infinity, 651, '300', null]) {
+    assert.throws(() => createSubmenuTrip(origin, child, 100, { pauseMs }), RangeError)
+  }
+})
